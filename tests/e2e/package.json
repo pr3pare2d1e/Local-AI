@@ -1,0 +1,13 @@
+{
+  "name": "localai-windows-acceptance",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Identity-checked LocalAI browser tests",
+  "dependencies": {
+    "playwright": "1.62.1"
+  },
+  "scripts": {
+    "test:chat": "node chat.cjs",
+    "test:operations": "node operations.cjs"
+  }
+}

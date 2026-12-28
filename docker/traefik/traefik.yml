@@ -1,0 +1,38 @@
+global:
+  checkNewVersion: false
+  sendAnonymousUsage: false
+api:
+  dashboard: false
+log:
+  level: WARN
+accessLog:
+  format: json
+  fields:
+    defaultMode: drop
+    names:
+      RouterName: keep
+      DownstreamStatus: keep
+      RequestMethod: keep
+    headers:
+      defaultMode: drop
+entryPoints:
+  browser:
+    address: ":8080"
+    transport:
+      respondingTimeouts:
+        readTimeout: 300s
+        writeTimeout: 0s
+  provider:
+    address: ":8081"
+    transport:
+      respondingTimeouts:
+        readTimeout: 300s
+        writeTimeout: 0s
+  health:
+    address: ":8090"
+ping:
+  entryPoint: health
+providers:
+  file:
+    directory: /etc/traefik/dynamic
+    watch: true

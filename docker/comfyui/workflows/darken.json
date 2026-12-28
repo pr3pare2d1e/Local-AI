@@ -1,0 +1,17 @@
+{
+  "20": {"class_type": "ImageToMask", "inputs": {"image": ["11", 0], "channel": "red"}},
+  "21": {"class_type": "ImageToMask", "inputs": {"image": ["11", 0], "channel": "green"}},
+  "22": {"class_type": "ImageToMask", "inputs": {"image": ["11", 0], "channel": "blue"}},
+  "23": {"class_type": "MaskComposite", "inputs": {"destination": ["20", 0], "source": ["21", 0], "x": 0, "y": 0, "operation": "subtract"}},
+  "24": {"class_type": "MaskComposite", "inputs": {"destination": ["21", 0], "source": ["22", 0], "x": 0, "y": 0, "operation": "subtract"}},
+  "25": {"class_type": "ThresholdMask", "inputs": {"mask": ["23", 0], "value": 0.012}},
+  "26": {"class_type": "ThresholdMask", "inputs": {"mask": ["24", 0], "value": 0.022}},
+  "27": {"class_type": "MaskComposite", "inputs": {"destination": ["25", 0], "source": ["26", 0], "x": 0, "y": 0, "operation": "multiply"}},
+  "28": {"class_type": "GrowMask", "inputs": {"mask": ["27", 0], "expand": -2, "tapered_corners": true}},
+  "29": {"class_type": "GrowMask", "inputs": {"mask": ["28", 0], "expand": 6, "tapered_corners": true}},
+  "30": {"class_type": "ImageBlur", "inputs": {"image": ["29", 0], "blur_radius": 6, "sigma": 2.6}},
+  "31": {"class_type": "MaskToImage", "inputs": {"mask": ["21", 0]}},
+  "32": {"class_type": "EmptyImage", "inputs": {"width": 512, "height": 512, "batch_size": 1, "color": 0}},
+  "33": {"class_type": "ImageBlend", "inputs": {"image1": ["31", 0], "image2": ["32", 0], "blend_factor": 0.75, "blend_mode": "normal"}},
+  "34": {"class_type": "ImageCompositeMasked", "inputs": {"destination": ["11", 0], "source": ["33", 0], "mask": ["30", 0], "x": 0, "y": 0, "resize_source": false}}
+}

@@ -1,0 +1,126 @@
+# Included by ../compose.gpu.yml. Only one-shot loaders can reach this network.
+x-safe: &safe
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  read_only: true
+  tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777"]
+  logging:
+    driver: local
+    options: {max-size: 2m, max-file: "2"}
+
+x-loader: &loader
+  <<: *safe
+  build: {context: ., target: loader}
+  networks: [model-store]
+  environment:
+    MODEL_BUCKET: ${MODEL_BUCKET:-localai-models}
+    MODEL_REGION: ${MODEL_REGION:-us-east-1}
+    MODEL_STORAGE_URL: ${MODEL_STORAGE_URL:-https://models:8333}
+    MODEL_TEXT_VARIANT: ${MODEL_TEXT_VARIANT:-alternative}
+
+services:
+  init-secrets:
+    <<: *safe
+    profiles: [setup]
+    build: {context: ., target: loader}
+    entrypoint: ["python", "/app/setup.py"]
+    network_mode: none
+    user: "0:0"
+    cap_add: [CHOWN]
+    volumes:
+      - type: bind
+        source: ${GPU_SECRETS:?set GPU_SECRETS to a private directory}
+        target: /out
+        bind: {create_host_path: false}
+    environment:
+      MODEL_BUCKET: ${MODEL_BUCKET:-localai-models}
+      TEXT_HOST: ${TEXT_HOST:-text.lab.test}
+      IMAGES_HOST: ${IMAGES_HOST:-images.lab.test}
+
+  models:
+    <<: *safe
+    build: {context: ., target: proxy}
+    networks: [model-store]
+    volumes:
+      - type: bind
+        source: ${GPU_SECRETS}/storage/edge
+        target: /auth
+        read_only: true
+        bind: {create_host_path: false}
+
+  seaweed:
+    <<: *safe
+    build: {context: ., target: storage}
+    network_mode: service:models
+    depends_on:
+      models: {condition: service_started, restart: true}
+    environment:
+      HOME: /tmp
+      GOMEMLIMIT: 768MiB
+    stop_grace_period: 1m
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8334/readyz"]
+      interval: 10s
+      start_period: 45s
+      start_interval: 3s
+      timeout: 4s
+      retries: 4
+    volumes:
+      - model-objects:/data
+      - type: bind
+        source: ${GPU_SECRETS}/storage/server
+        target: /auth
+        read_only: true
+        bind: {create_host_path: false}
+
+  seed-models:
+    <<: *loader
+    profiles: [seed]
+    depends_on:
+      seaweed: {condition: service_healthy}
+    command: [seed]
+    volumes:
+      - type: bind
+        source: ${MODEL_SEED_DIR:-./seed-not-configured}
+        target: /seed
+        read_only: true
+        bind: {create_host_path: false}
+      - &manifests
+        type: bind
+        source: ../../models
+        target: /manifests
+        read_only: true
+        bind: {create_host_path: false}
+      - &auth
+        type: bind
+        source: ${GPU_SECRETS}/storage/seed
+        target: /auth
+        read_only: true
+        bind: {create_host_path: false}
+
+  # A cache hit works without the object store. Do not add a service dependency.
+  load-text:
+    <<: *loader
+    command: [load, text]
+    volumes:
+      - text-cache:/cache
+      - *manifests
+      - <<: *auth
+        source: ${GPU_SECRETS}/storage/text
+
+  load-images:
+    <<: *loader
+    command: [load, image]
+    volumes:
+      - images-cache:/cache
+      - *manifests
+      - <<: *auth
+        source: ${GPU_SECRETS}/storage/image
+
+networks:
+  model-store: {internal: true}
+
+volumes:
+  model-objects: {}
+  text-cache: {}
+  images-cache: {}

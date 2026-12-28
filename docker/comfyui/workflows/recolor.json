@@ -1,0 +1,25 @@
+{
+  "12": {
+    "class_type": "ImageColorToMask",
+    "inputs": { "image": ["11", 0], "color": 0 }
+  },
+  "13": {
+    "class_type": "EmptyImage",
+    "inputs": { "width": 512, "height": 512, "batch_size": 1, "color": 0 }
+  },
+  "14": {
+    "class_type": "ImageCompositeMasked",
+    "inputs": {
+      "destination": ["11", 0],
+      "source": ["13", 0],
+      "mask": ["15", 0],
+      "x": 0,
+      "y": 0,
+      "resize_source": false
+    }
+  },
+  "15": {
+    "class_type": "GrowMask",
+    "inputs": { "mask": ["12", 0], "expand": 4, "tapered_corners": true }
+  }
+}

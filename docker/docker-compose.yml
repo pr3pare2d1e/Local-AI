@@ -1,0 +1,195 @@
+name: ${PROJECT:?use scripts/install.sh}
+x-service: &service
+  restart: unless-stopped
+  init: true
+  security_opt:
+    - no-new-privileges=true
+  labels:
+    io.localai.install: ${INSTALL_ID:?}
+  logging:
+    driver: local
+    options:
+      max-size: 8m
+      max-file: "3"
+  stop_grace_period: 45s
+
+services:
+  traefik:
+    <<: *service
+    image: traefik@sha256:1b619d8d1a5b81c0669c88bb131d09e8fbf578f5105e6d4bc516121ef7db0a09
+    command: ["--configFile=/etc/traefik/traefik.yml"]
+    read_only: true
+    user: "65532:65532"
+    cap_drop: [ALL]
+    ports:
+      - "${BIND_IP:?}:${HTTP_PORT:?}:8080"
+    volumes:
+      - ./traefik/traefik.yml:/etc/traefik/traefik.yml:ro
+      - ${STATE:?}/routes:/etc/traefik/dynamic:ro
+    networks:
+      edge: {}
+      chat:
+        aliases: [text.ai.test, images.ai.test, search.ai.test]
+      text: {}
+      images: {}
+      search: {}
+      dashboard: {}
+      control: {}
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck", "--ping", "--ping.entrypoint=health", "--entrypoints.health.address=:8090"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+
+  open-webui:
+    <<: *service
+    image: ${PROJECT}-open-webui:prepared
+    build:
+      context: .
+      dockerfile: open-webui/Dockerfile
+    volumes:
+      - webui:/app/backend/data
+      - ${STATE}/chat:/run/localai:ro
+      - ${STATE}/image-jobs:/run/localai-jobs
+      - ${EMBEDDING_PATH:?}:/models/embedding:ro
+    networks: [chat, webfetch]
+    environment:
+      WEBUI_URL: ${CHAT_ORIGIN:?}
+      CORS_ALLOW_ORIGIN: ${CHAT_ORIGIN:?}
+      LOCALAI_SEARCH: ${SEARCH_ENABLED:?}
+      LOCALAI_IMAGES: ${IMAGES_ENABLED:?}
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/ready"]
+      interval: 30s
+      timeout: 10s
+      start_period: 5m
+      retries: 3
+
+  llama-cpp:
+    <<: *service
+    image: ghcr.io/ggml-org/llama.cpp@sha256:39d531ef01cf30b251ab62fcab590bd8476e8a47f03f371ac6b0830859759365
+    user: "65532:65532"
+    read_only: true
+    cap_drop: [ALL]
+    tmpfs: [/tmp]
+    volumes:
+      - ${TEXT_PATH:?}:/models:ro
+    env_file: ./llama-cpp/cpu.conf
+    command:
+      - --model
+      - /models/${TEXT_FILE:?}
+      - --mmproj
+      - /models/${PROJECTOR_FILE:?}
+      - --alias
+      - local-assistant
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - --offline
+      - --no-warmup
+      - --jinja
+      - --reasoning
+      - "off"
+      - --chat-template-kwargs
+      - '{"enable_thinking":false}'
+      - --parallel
+      - "1"
+      - --threads
+      - "4"
+      - --threads-batch
+      - "4"
+      - --poll
+      - "0"
+      - --poll-batch
+      - "0"
+      - --ctx-size
+      - "8192"
+      - --n-gpu-layers
+      - "0"
+    networks: [text]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 5m
+      retries: 3
+
+  comfyui:
+    <<: *service
+    image: ${PROJECT}-comfyui:prepared
+    build:
+      context: ./comfyui
+    cap_drop: [ALL]
+    volumes:
+      - ${IMAGE_PATH:?}:/opt/comfy/models/checkpoints:ro
+      - ${STATE}/comfy:/work
+    networks: [images]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8188/api/system_stats',timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      start_period: 4m
+      retries: 3
+
+  searxng:
+    <<: *service
+    image: searxng/searxng@sha256:65fbc80818551d6709ec3e231a4c33fa10fa51102be750fae1cffa0f5d29103b
+    volumes:
+      - ${STATE}/search/settings.yml:/etc/searxng/settings.yml:ro
+    networks: [search, engines]
+    environment:
+      SEARXNG_BASE_URL: http://search.ai.test:8081/
+      GRANIAN_WORKERS: "1"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8080/healthz',timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      start_period: 90s
+      retries: 3
+
+  frontend:
+    <<: *service
+    image: ${PROJECT}-frontend:prepared
+    build:
+      context: ../frontend
+    networks: [dashboard]
+    cap_drop: [ALL]
+    tmpfs: [/tmp]
+
+  backend:
+    <<: *service
+    image: ${PROJECT}-backend:prepared
+    build:
+      context: ../backend
+    environment:
+      PLATFORM_ORIGIN: ${PLATFORM_ORIGIN:?}
+    user: "1000:1000"
+    group_add: ["27021"]
+    cap_drop: [ALL]
+    tmpfs: [/tmp]
+    volumes:
+      - ${SOCKET_DIR:?}:/run/operations:ro
+      - ${STATE}/operator.hash:/run/operator.hash:ro
+    networks: [control]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health/ready').then(r => process.exit(r.ok ? 0 : 1))"]
+      interval: 30s
+      timeout: 8s
+      retries: 3
+
+volumes:
+  webui:
+    name: ${WEBUI_VOLUME:?}
+    external: true
+
+networks:
+  edge: {}
+  chat: {internal: true}
+  text: {internal: true}
+  images: {internal: true}
+  search: {internal: true}
+  dashboard: {internal: true}
+  control: {internal: true}
+  webfetch: {}
+  engines: {}

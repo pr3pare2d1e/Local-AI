@@ -1,0 +1,33 @@
+[Unit]
+Description=LocalAI @MODE@ recovery runner
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=simple
+User=root
+Group=root
+WorkingDirectory=/var/lib/localai/@MODE@/release
+ExecStart=/usr/bin/python3 -IB /var/lib/localai/@MODE@/release/runner/runner.py @MODE@
+Restart=on-failure
+RestartSec=3s
+RuntimeDirectory=localai-@MODE@
+RuntimeDirectoryMode=0750
+RuntimeDirectoryPreserve=yes
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/localai/@MODE@/audit /run/localai-@MODE@ /var/lib/localai/localai-@MODE@.lock
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+TimeoutStopSec=60s
+
+[Install]
+WantedBy=multi-user.target

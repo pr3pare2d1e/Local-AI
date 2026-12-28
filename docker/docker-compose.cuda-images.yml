@@ -1,0 +1,18 @@
+services:
+  comfyui:
+    restart: "no"
+    image: ${PROJECT:?}-comfyui-cuda:prepared
+    build:
+      args:
+        PROCESSOR: cuda
+    environment:
+      NVIDIA_VISIBLE_DEVICES: ${IMAGE_GPU:?}
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility
+    command: ["--gpu-only"]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              capabilities: [gpu]
+              device_ids: ["${IMAGE_GPU:?}"]

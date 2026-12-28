@@ -1,0 +1,44 @@
+[
+  {
+    "type": "prompt",
+    "node_ids": [
+      "6"
+    ],
+    "key": "text"
+  },
+  {
+    "type": "model",
+    "node_ids": [
+      "4"
+    ],
+    "key": "ckpt_name"
+  },
+  {
+    "type": "seed",
+    "node_ids": [
+      "3"
+    ],
+    "key": "seed"
+  },
+  {
+    "type": "width",
+    "node_ids": [
+      "11"
+    ],
+    "key": "width"
+  },
+  {
+    "type": "height",
+    "node_ids": [
+      "11"
+    ],
+    "key": "height"
+  },
+  {
+    "type": "image",
+    "node_ids": [
+      "10"
+    ],
+    "key": "image"
+  }
+]

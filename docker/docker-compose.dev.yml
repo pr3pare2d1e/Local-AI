@@ -1,0 +1,14 @@
+services:
+  frontend:
+    build:
+      target: development
+    volumes:
+      - ${SOURCE:?}/frontend/src:/app/src:ro
+      - ${SOURCE:?}/frontend/index.html:/app/index.html:ro
+    environment:
+      HMR_PORT: ${BROWSER_PORT:?}
+  backend:
+    build:
+      target: development
+    volumes:
+      - ${SOURCE:?}/backend/src:/app/src:ro

@@ -1,0 +1,90 @@
+name: localai-win-images
+x-service: &service
+  image: ${LOCALAI_IMAGE_ID:?prepare the CUDA image first}
+  pull_policy: never
+  restart: "no"
+  init: true
+  read_only: true
+  user: "10001:10001"
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges=true"]
+  logging: {driver: none}
+  labels:
+    io.localai.windows.run: ${LOCALAI_RUN:?}
+    io.localai.windows.owner: ${LOCALAI_OWNER:?}
+    io.localai.windows.device: ${LOCALAI_DEVICE:?}
+  environment:
+    LOCALAI_RUN: ${LOCALAI_RUN:?}
+    LOCALAI_START_MS: ${LOCALAI_START_MS:?}
+    LOCALAI_DRIVER: ${LOCALAI_DRIVER:?}
+    HOME: /tmp
+  tmpfs: ["/tmp:uid=10001,gid=10001,mode=0700,size=128m"]
+
+services:
+  comfyui:
+    <<: *service
+    entrypoint: ["python", "-B", "/opt/localai/gpu.py"]
+    command: []
+    networks: [images]
+    volumes:
+      - ./gpu.py:/opt/localai/gpu.py:ro
+      - ${LOCALAI_ROOT:?}/worker.json:/run/config/worker.json:ro
+      - ${LOCALAI_MODEL:?}:/opt/comfy/models/checkpoints/sd_turbo.safetensors:ro
+      - evidence:/run/evidence
+      - inputs:/work/input
+      - outputs:/work/output
+    tmpfs:
+      - "/tmp:uid=10001,gid=10001,mode=0700,size=128m"
+      - "/work/temp:uid=10001,gid=10001,mode=0700,size=128m"
+      - "/work/user:uid=10001,gid=10001,mode=0700,size=128m"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              capabilities: [gpu]
+              count: all
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8188/api/system_stats',timeout=5)"]
+      start_period: 4m
+      interval: 10s
+      timeout: 8s
+      retries: 3
+
+  gateway:
+    <<: *service
+    entrypoint: ["python", "-B", "/opt/localai/gateway.py"]
+    command: []
+    networks: [images, ingress]
+    ports: ["127.0.0.1:22433:8443"]
+    depends_on:
+      comfyui:
+        condition: service_healthy
+    volumes:
+      - ./gateway.py:/opt/localai/gateway.py:ro
+      - ../../docker/gpu/policy.py:/opt/localai/policy.py:ro
+      - ../../docker/comfyui/workflows:/opt/workflows:ro
+      - ${LOCALAI_ROOT:?}/worker.json:/run/config/worker.json:ro
+      - ${LOCALAI_ROOT:?}/gateway:/run/tls:ro
+      - evidence:/run/evidence:ro
+      - inputs:/work/input
+      - outputs:/work/output
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket;socket.create_connection(('127.0.0.1',8443),3).close()"]
+      interval: 5s
+      timeout: 4s
+      retries: 4
+
+networks:
+  images: {internal: true}
+  ingress: {}
+
+volumes:
+  evidence: &volatile
+    driver: local
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: uid=10001,gid=10001,mode=0700,size=128m
+  inputs: *volatile
+  outputs: *volatile

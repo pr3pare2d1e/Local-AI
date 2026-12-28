@@ -1,0 +1,75 @@
+{
+  "text": {
+    "repo": "unsloth/Qwen3.5-0.8B-GGUF",
+    "revision": "6ab461498e2023f6e3c1baea90a8f0fe38ab64d0",
+    "license": "Apache-2.0",
+    "files": {
+      "Qwen3.5-0.8B-Q4_K_M.gguf": [
+        532517120,
+        "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517"
+      ],
+      "mmproj-F16.gguf": [
+        204987232,
+        "56e4c6cfe73b0c82e3e82bc518d7591997e61d81f723fc41a586f4fa69ea2453"
+      ]
+    }
+  },
+  "image": {
+    "repo": "stabilityai/sd-turbo",
+    "revision": "b261bac6fd2cf515557d5d0707481eafa0485ec2",
+    "license": "Stability AI, see LICENSE.md at pinned revision",
+    "files": {
+      "sd_turbo.safetensors": [
+        5214561328,
+        "3f067a1b943cf162f2b8f8588f6cf5824bd5b4c7d1d88d87164b9ca123616549"
+      ]
+    }
+  },
+  "embedding": {
+    "repo": "sentence-transformers/all-MiniLM-L6-v2",
+    "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "license": "Apache-2.0",
+    "files": {
+      "model.safetensors": [
+        90868376,
+        "53aa51172d142c89d9012cce15ae4d6cc0ca6895895114379cacb4fab128d9db"
+      ],
+      "modules.json": [
+        349,
+        "84e40c8e006c9b1d6c122e02cba9b02458120b5fb0c87b746c41e0207cf642cf"
+      ],
+      "config.json": [
+        612,
+        "953f9c0d463486b10a6871cc2fd59f223b2c70184f49815e7efbcab5d8908b41"
+      ],
+      "1_Pooling/config.json": [
+        190,
+        "4be450dde3b0273bb9787637cfbd28fe04a7ba6ab9d36ac48e92b11e350ffc23"
+      ],
+      "sentence_bert_config.json": [
+        53,
+        "fc1993fde0a95c24ec6c022539d41cf6e2f7c9721e5415d6fb6897472a9cd4b7"
+      ],
+      "config_sentence_transformers.json": [
+        116,
+        "061ca9d39661d6c6d6de5ba27f79a1cd5770ea247f8d46412a68a498dc5ac9f3"
+      ],
+      "tokenizer.json": [
+        466247,
+        "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037"
+      ],
+      "tokenizer_config.json": [
+        350,
+        "acb92769e8195aabd29b7b2137a9e6d6e25c476a4f15aa4355c233426c61576b"
+      ],
+      "special_tokens_map.json": [
+        112,
+        "303df45a03609e4ead04bc3dc1536d0ab19b5358db685b6f3da123d05ec200e3"
+      ],
+      "vocab.txt": [
+        231508,
+        "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3"
+      ]
+    }
+  }
+}

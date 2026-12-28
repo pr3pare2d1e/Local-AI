@@ -1,0 +1,34 @@
+[Unit]
+Description=LocalAI @MODE@ inference processor selector
+Requires=localai-@MODE@-runner.service
+After=localai-@MODE@-runner.service
+PartOf=localai-@MODE@-runner.service
+
+[Service]
+Type=simple
+User=root
+Group=root
+WorkingDirectory=/var/lib/localai/@MODE@/release
+# Older single-adapter releases do not recognize the selector argument.
+ExecCondition=/usr/bin/grep -Fxq runner/localai-selector.service.in /var/lib/localai/@MODE@/release/sources.list
+ExecStart=/usr/bin/python3 -IB /var/lib/localai/@MODE@/release/runner/runner.py @MODE@ --selector
+Restart=on-failure
+RestartSec=3s
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/localai/@MODE@ /run/localai-@MODE@ /var/lib/localai/localai-@MODE@.lock /var/lib/localai/localai-processors.lock
+ReadOnlyPaths=/var/lib/localai/@MODE@/release
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+TimeoutStopSec=60s
+
+[Install]
+WantedBy=localai-@MODE@-runner.service

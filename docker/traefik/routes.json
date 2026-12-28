@@ -1,0 +1,32 @@
+{
+  "open-webui": [
+    "browser",
+    "Host(`ai.localhost`)",
+    "http://open-webui:8080"
+  ],
+  "frontend": [
+    "browser",
+    "Host(`platform.localhost`) && !Path(`/api`) && !PathPrefix(`/api/`)",
+    "http://frontend:8080"
+  ],
+  "backend": [
+    "browser",
+    "Host(`platform.localhost`) && (Path(`/api`) || PathPrefix(`/api/`))",
+    "http://backend:3000"
+  ],
+  "llama-cpp": [
+    "provider",
+    "Host(`text.ai.test`)",
+    "http://llama-cpp:8080"
+  ],
+  "comfyui": [
+    "provider",
+    "Host(`images.ai.test`)",
+    "http://comfyui:8188"
+  ],
+  "searxng": [
+    "provider",
+    "Host(`search.ai.test`)",
+    "http://searxng:8080"
+  ]
+}

@@ -1,0 +1,22 @@
+[Unit]
+Description=Start selected LocalAI @MODE@ GPU workers once at boot
+After=docker.service
+Requires=docker.service
+ConditionPathExists=/var/lib/localai/@MODE@/gpu.enabled
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/var/lib/localai/@MODE@/release
+ExecStart=/usr/bin/python3 -IB /var/lib/localai/@MODE@/release/scripts/lib/boot.py @MODE@
+TimeoutStartSec=10min
+UMask=0077
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/localai/localai-@MODE@.lock
+NoNewPrivileges=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+
+[Install]
+WantedBy=multi-user.target

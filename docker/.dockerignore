@@ -1,0 +1,6 @@
+*
+!open-webui/
+!open-webui/**
+!comfyui/
+!comfyui/workflows/
+!comfyui/workflows/*.json

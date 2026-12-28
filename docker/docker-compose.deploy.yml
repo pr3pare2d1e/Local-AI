@@ -1,0 +1,9 @@
+services:
+  frontend:
+    build:
+      target: production
+    read_only: true
+  backend:
+    build:
+      target: production
+    read_only: true

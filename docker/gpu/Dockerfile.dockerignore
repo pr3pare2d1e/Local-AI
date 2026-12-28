@@ -1,0 +1,10 @@
+*
+!gpu/
+!gpu/*.py
+!gpu/run-text.sh
+!gpu/observe_text.c
+!comfyui/
+!comfyui/requirements.lock
+!comfyui/torch.cuda.lock
+!comfyui/workflows/
+!comfyui/workflows/*.json
